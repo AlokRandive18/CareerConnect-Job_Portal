@@ -89,7 +89,6 @@ Contributions are what make the open-source community such an amazing place to l
 ## Please give a star ⭐ to the repository if you like it.
 
 ## Contact
+Alok Ranidve  - [GitHub](https://github.com/AlokRandive18)
 
-Abhishek Rajput - [GitHub](https://github.com/exclusiveabhi)
-
-Project Link: [https://github.com/exclusiveabhi/react-job-portal.git](https://github.com/exclusiveabhi/react-job-portal.git)
+Project Link: [https://github.com/exclusiveabhi/react-job-portal.git](https://github.com/AlokRandive/CareerConnect-Job_Portal.git)
