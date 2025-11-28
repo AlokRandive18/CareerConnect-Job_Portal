@@ -1,8 +1,25 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+
 import { Context } from "../../main";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+
+const categories = [
+  "Graphics & Design",
+  "Mobile App Development",
+  "Frontend Web Development",
+  "Business Development Executive",
+  "Account & Finance",
+  "Artificial Intelligence",
+  "Video Animation",
+  "MEAN Stack Development",
+  "MERN Stack Development",
+  "Data Entry Operator",
+];
+
 const PostJob = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -16,173 +33,204 @@ const PostJob = () => {
   const [salaryType, setSalaryType] = useState("default");
 
   const { isAuthorized, user } = useContext(Context);
+  const navigateTo = useNavigate();
+
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setCategory("");
+    setCountry("");
+    setCity("");
+    setLocation("");
+    setSalaryFrom("");
+    setSalaryTo("");
+    setFixedSalary("");
+    setSalaryType("default");
+  };
 
   const handleJobPost = async (e) => {
     e.preventDefault();
-    if (salaryType === "Fixed Salary") {
-      setSalaryFrom("");
-      setSalaryFrom("");
-    } else if (salaryType === "Ranged Salary") {
-      setFixedSalary("");
-    } else {
-      setSalaryFrom("");
-      setSalaryTo("");
-      setFixedSalary("");
+
+    if (salaryType === "default") {
+      toast.error("Please choose a salary type.");
+      return;
     }
-    await axios
-      .post(
+
+    const payload =
+      salaryType === "Fixed Salary"
+        ? {
+          title,
+          description,
+          category,
+          country,
+          city,
+          location,
+          fixedSalary,
+        }
+        : {
+          title,
+          description,
+          category,
+          country,
+          city,
+          location,
+          salaryFrom,
+          salaryTo,
+        };
+
+    try {
+      const res = await axios.post(
         "http://localhost:4000/api/v1/job/post",
-        fixedSalary.length >= 4
-          ? {
-              title,
-              description,
-              category,
-              country,
-              city,
-              location,
-              fixedSalary,
-            }
-          : {
-              title,
-              description,
-              category,
-              country,
-              city,
-              location,
-              salaryFrom,
-              salaryTo,
-            },
+        payload,
         {
           withCredentials: true,
           headers: {
             "Content-Type": "application/json",
           },
         }
-      )
-      .then((res) => {
-        toast.success(res.data.message);
-      })
-      .catch((err) => {
-        toast.error(err.response.data.message);
-      });
+      );
+      toast.success(res.data.message);
+      resetForm();
+      navigateTo("/my-jobs");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to post job");
+    }
   };
 
-  const navigateTo = useNavigate();
-  if (!isAuthorized || (user && user.role !== "Employer")) {
+  if (!isAuthorized || user?.role !== "Employer") {
     navigateTo("/");
+    return null;
   }
 
   return (
-    <>
-      <div className="job_post page">
-        <div className="container">
-          <h3>POST NEW JOB</h3>
-          <form onSubmit={handleJobPost}>
-            <div className="wrapper">
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Job Title"
-              />
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option value="">Select Category</option>
-                <option value="Graphics & Design">Graphics & Design</option>
-                <option value="Mobile App Development">
-                  Mobile App Development
-                </option>
-                <option value="Frontend Web Development">
-                  Frontend Web Development
-                </option>
-                <option value="Business Development Executive">
-                Business Development Executive
-                </option>
-                <option value="Account & Finance">Account & Finance</option>
-                <option value="Artificial Intelligence">
-                  Artificial Intelligence
-                </option>
-                <option value="Video Animation">Video Animation</option>
-                <option value="MEAN Stack Development">
-                  MEAN STACK Development
-                </option>
-                <option value="MERN Stack Development">
-                  MERN STACK Development
-                </option>
-                <option value="Data Entry Operator">Data Entry Operator</option>
-              </select>
-            </div>
-            <div className="wrapper">
-              <input
-                type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder="Country"
-              />
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="City"
-              />
-            </div>
-            <input
+    <section className="py-4">
+      <div className="glass-panel mx-auto max-w-4xl rounded-3xl p-8 shadow-xl">
+        <div className="mb-8 space-y-2 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600">
+            Post a job
+          </p>
+          <h2 className="text-3xl font-semibold text-slate-900">
+            Share your next opening
+          </h2>
+          <p className="text-sm text-slate-500">
+            Detail the role, salary philosophy, and working style to attract the
+            right people.
+          </p>
+        </div>
+        <form className="space-y-5" onSubmit={handleJobPost}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
               type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Location"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Job title"
+              required
             />
-            <div className="salary_wrapper">
-              <select
-                value={salaryType}
-                onChange={(e) => setSalaryType(e.target.value)}
-              >
-                <option value="default">Select Salary Type</option>
-                <option value="Fixed Salary">Fixed Salary</option>
-                <option value="Ranged Salary">Ranged Salary</option>
-              </select>
-              <div>
-                {salaryType === "default" ? (
-                  <p>Please provide Salary Type *</p>
-                ) : salaryType === "Fixed Salary" ? (
-                  <input
-                    type="number"
-                    placeholder="Enter Fixed Salary"
-                    value={fixedSalary}
-                    onChange={(e) => setFixedSalary(e.target.value)}
-                  />
-                ) : (
-                  <div className="ranged_salary">
-                    <input
-                      type="number"
-                      placeholder="Salary From"
-                      value={salaryFrom}
-                      onChange={(e) => setSalaryFrom(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      placeholder="Salary To"
-                      value={salaryTo}
-                      onChange={(e) => setSalaryTo(e.target.value)}
-                    />
-                  </div>
-                )}
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+              required
+            >
+              <option value="">Select category</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              type="text"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              placeholder="Country"
+              required
+            />
+            <Input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City"
+              required
+            />
+          </div>
+          <Input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Office / Remote context"
+            required
+          />
+          <div className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+            <label className="text-sm font-semibold text-slate-800">
+              Compensation details
+            </label>
+            <select
+              value={salaryType}
+              onChange={(e) => setSalaryType(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="default">Select salary type</option>
+              <option value="Fixed Salary">Fixed salary</option>
+              <option value="Ranged Salary">Salary range</option>
+            </select>
+            {salaryType === "Fixed Salary" && (
+              <Input
+                type="number"
+                placeholder="Enter fixed salary (per year)"
+                value={fixedSalary}
+                onChange={(e) => setFixedSalary(e.target.value)}
+                required
+              />
+            )}
+            {salaryType === "Ranged Salary" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  type="number"
+                  placeholder="Salary from"
+                  value={salaryFrom}
+                  onChange={(e) => setSalaryFrom(e.target.value)}
+                  required
+                />
+                <Input
+                  type="number"
+                  placeholder="Salary to"
+                  value={salaryTo}
+                  onChange={(e) => setSalaryTo(e.target.value)}
+                  required
+                />
               </div>
-            </div>
+            )}
+            {salaryType === "default" && (
+              <p className="text-xs text-slate-500">
+                Choosing a salary philosophy improves candidate conversion by
+                40%.
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-800">
+              Role summary
+            </label>
             <textarea
-              rows="10"
+              rows="6"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Job Description"
+              placeholder="Describe responsibilities, tooling, reporting lines, and team rituals."
+              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+              required
             />
-            <button type="submit">Create Job</button>
-          </form>
-        </div>
+          </div>
+          <Button type="submit" size="lg" className="w-full">
+            Create job
+          </Button>
+        </form>
       </div>
-    </>
+    </section>
   );
 };
 
 export default PostJob;
+

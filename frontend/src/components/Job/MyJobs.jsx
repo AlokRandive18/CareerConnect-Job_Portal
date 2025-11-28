@@ -1,18 +1,35 @@
 import axios from "axios";
 import React, { useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { FaCheck } from "react-icons/fa6";
-import { RxCross2 } from "react-icons/rx";
-import { Context } from "../../main";
 import { useNavigate } from "react-router-dom";
+import { MapPin, PenSquare, Check, X, Trash2 } from "lucide-react";
+
+import { Context } from "../../main";
+import { Card } from "../ui/card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+
+const categoryOptions = [
+  "Graphics & Design",
+  "Mobile App Development",
+  "Frontend Web Development",
+  "MERN Stack Development",
+  "Account & Finance",
+  "Artificial Intelligence",
+  "Video Animation",
+  "MEAN Stack Development",
+  "MEVN Stack Development",
+  "Data Entry Operator",
+];
 
 const MyJobs = () => {
   const [myJobs, setMyJobs] = useState([]);
   const [editingMode, setEditingMode] = useState(null);
+  const [loading, setLoading] = useState(true);
   const { isAuthorized, user } = useContext(Context);
 
   const navigateTo = useNavigate();
-  //Fetching all jobs
+
   useEffect(() => {
     const fetchJobs = async () => {
       try {
@@ -20,62 +37,65 @@ const MyJobs = () => {
           "http://localhost:4000/api/v1/job/getmyjobs",
           { withCredentials: true }
         );
-        setMyJobs(data.myJobs);
+        setMyJobs(data.myJobs || []);
       } catch (error) {
-        toast.error(error.response.data.message);
+        toast.error(error.response?.data?.message || "Unable to fetch jobs");
         setMyJobs([]);
+      } finally {
+        setLoading(false);
       }
     };
-    fetchJobs();
-  }, []);
-  if (!isAuthorized || (user && user.role !== "Employer")) {
+    if (isAuthorized && user?.role === "Employer") {
+      fetchJobs();
+    }
+  }, [isAuthorized, user]);
+
+  if (!isAuthorized || user?.role !== "Employer") {
     navigateTo("/");
+    return null;
   }
 
-  //Function For Enabling Editing Mode
   const handleEnableEdit = (jobId) => {
-    //Here We Are Giving Id in setEditingMode because We want to enable only that job whose ID has been send.
     setEditingMode(jobId);
   };
 
-  //Function For Disabling Editing Mode
   const handleDisableEdit = () => {
     setEditingMode(null);
   };
 
-  //Function For Updating The Job
   const handleUpdateJob = async (jobId) => {
     const updatedJob = myJobs.find((job) => job._id === jobId);
-    await axios
-      .put(`http://localhost:4000/api/v1/job/update/${jobId}`, updatedJob, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        toast.success(res.data.message);
-        setEditingMode(null);
-      })
-      .catch((error) => {
-        toast.error(error.response.data.message);
-      });
+    try {
+      const res = await axios.put(
+        `http://localhost:4000/api/v1/job/update/${jobId}`,
+        updatedJob,
+        {
+          withCredentials: true,
+        }
+      );
+      toast.success(res.data?.message || "Job updated");
+      setEditingMode(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to update job");
+    }
   };
 
-  //Function For Deleting Job
   const handleDeleteJob = async (jobId) => {
-    await axios
-      .delete(`http://localhost:4000/api/v1/job/delete/${jobId}`, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        toast.success(res.data.message);
-        setMyJobs((prevJobs) => prevJobs.filter((job) => job._id !== jobId));
-      })
-      .catch((error) => {
-        toast.error(error.response.data.message);
-      });
+    try {
+      const res = await axios.delete(
+        `http://localhost:4000/api/v1/job/delete/${jobId}`,
+        {
+          withCredentials: true,
+        }
+      );
+      toast.success(res.data?.message || "Job deleted");
+      setMyJobs((prev) => prev.filter((job) => job._id !== jobId));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to delete job");
+    }
   };
 
   const handleInputChange = (jobId, field, value) => {
-    // Update the job object in the jobs state with the new value
     setMyJobs((prevJobs) =>
       prevJobs.map((job) =>
         job._id === jobId ? { ...job, [field]: value } : job
@@ -83,274 +103,246 @@ const MyJobs = () => {
     );
   };
 
-  return (
-    <>
-      <div className="myJobs page">
-        <div className="container">
-          <h1>Your Posted Jobs</h1>
-          {myJobs.length > 0 ? (
-            <>
-              <div className="banner">
-                {myJobs.map((element) => (
-                  <div className="card" key={element._id}>
-                    <div className="content">
-                      <div className="short_fields">
-                        <div>
-                          <span>Title:</span>
-                          <input
-                            type="text"
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                            value={element.title}
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "title",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                        <div>
-                          {" "}
-                          <span>Country:</span>
-                          <input
-                            type="text"
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                            value={element.country}
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "country",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                        <div>
-                          <span>City:</span>
-                          <input
-                            type="text"
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                            value={element.city}
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "city",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                        <div>
-                          <span>Category:</span>
-                          <select
-                            value={element.category}
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "category",
-                                e.target.value
-                              )
-                            }
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                          >
-                            <option value="Graphics & Design">
-                              Graphics & Design
-                            </option>
-                            <option value="Mobile App Development">
-                              Mobile App Development
-                            </option>
-                            <option value="Frontend Web Development">
-                              Frontend Web Development
-                            </option>
-                            <option value="MERN Stack Development">
-                              MERN STACK Development
-                            </option>
-                            <option value="Account & Finance">
-                              Account & Finance
-                            </option>
-                            <option value="Artificial Intelligence">
-                              Artificial Intelligence
-                            </option>
-                            <option value="Video Animation">
-                              Video Animation
-                            </option>
-                            <option value="MEAN Stack Development">
-                              MEAN STACK Development
-                            </option>
-                            <option value="MEVN Stack Development">
-                              MEVN STACK Development
-                            </option>
-                            <option value="Data Entry Operator">
-                              Data Entry Operator
-                            </option>
-                          </select>
-                        </div>
-                        <div>
-                          <span>
-                            Salary:{" "}
-                            {element.fixedSalary ? (
-                              <input
-                                type="number"
-                                disabled={
-                                  editingMode !== element._id ? true : false
-                                }
-                                value={element.fixedSalary}
-                                onChange={(e) =>
-                                  handleInputChange(
-                                    element._id,
-                                    "fixedSalary",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            ) : (
-                              <div>
-                                <input
-                                  type="number"
-                                  disabled={
-                                    editingMode !== element._id ? true : false
-                                  }
-                                  value={element.salaryFrom}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      element._id,
-                                      "salaryFrom",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                                <input
-                                  type="number"
-                                  disabled={
-                                    editingMode !== element._id ? true : false
-                                  }
-                                  value={element.salaryTo}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      element._id,
-                                      "salaryTo",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </div>
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          {" "}
-                          <span>Expired:</span>
-                          <select
-                            value={element.expired}
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "expired",
-                                e.target.value
-                              )
-                            }
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                          >
-                            <option value={true}>TRUE</option>
-                            <option value={false}>FALSE</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="long_field">
-                        <div>
-                          <span>Description:</span>{" "}
-                          <textarea
-                            rows={5}
-                            value={element.description}
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "description",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                        <div>
-                          <span>Location: </span>
-                          <textarea
-                            value={element.location}
-                            rows={5}
-                            disabled={
-                              editingMode !== element._id ? true : false
-                            }
-                            onChange={(e) =>
-                              handleInputChange(
-                                element._id,
-                                "location",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    {/* Out Of Content Class */}
-                    <div className="button_wrapper">
-                      <div className="edit_btn_wrapper">
-                        {editingMode === element._id ? (
-                          <>
-                            <button
-                              onClick={() => handleUpdateJob(element._id)}
-                              className="check_btn"
-                            >
-                              <FaCheck />
-                            </button>
-                            <button
-                              onClick={() => handleDisableEdit()}
-                              className="cross_btn"
-                            >
-                              <RxCross2 />
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            onClick={() => handleEnableEdit(element._id)}
-                            className="edit_btn"
-                          >
-                            Edit
-                          </button>
-                        )}
-                      </div>
-                      <button
-                        onClick={() => handleDeleteJob(element._id)}
-                        className="delete_btn"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p>
-              You've not posted any job or may be you deleted all of your jobs!
-            </p>
-          )}
-        </div>
+  const renderSalaryFields = (job) => {
+    const isEditing = editingMode === job._id;
+    return job.fixedSalary ? (
+      <Input
+        type="number"
+        value={job.fixedSalary}
+        disabled={!isEditing}
+        onChange={(e) =>
+          handleInputChange(job._id, "fixedSalary", e.target.value)
+        }
+      />
+    ) : (
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          type="number"
+          value={job.salaryFrom}
+          disabled={!isEditing}
+          onChange={(e) =>
+            handleInputChange(job._id, "salaryFrom", e.target.value)
+          }
+        />
+        <Input
+          type="number"
+          value={job.salaryTo}
+          disabled={!isEditing}
+          onChange={(e) =>
+            handleInputChange(job._id, "salaryTo", e.target.value)
+          }
+        />
       </div>
-    </>
+    );
+  };
+
+  return (
+    <section className="space-y-6 py-4">
+      <div className="space-y-2">
+        <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
+          Employer console
+        </p>
+        <h1 className="text-3xl font-semibold text-slate-900">
+          Your posted jobs
+        </h1>
+        <p className="text-slate-500">
+          Manage live roles, update information, and keep compensation details
+          fresh.
+        </p>
+      </div>
+
+      {loading ? (
+        <Card className="text-center">
+          <p className="text-sm text-slate-500">Loading your jobs…</p>
+        </Card>
+      ) : myJobs.length === 0 ? (
+        <Card className="text-center">
+          <p className="text-base font-semibold text-slate-700">
+            You haven’t posted any jobs yet.
+          </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Once you post roles, they’ll show up here for quick editing.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-4">
+          {myJobs.map((job) => {
+            const isEditing = editingMode === job._id;
+            return (
+              <Card key={job._id} className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Role
+                    </p>
+                    <Input
+                      type="text"
+                      value={job.title}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "title", e.target.value)
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isEditing ? (
+                      <>
+                        <Button
+                          size="icon"
+                          className="bg-emerald-500 hover:bg-emerald-500/90"
+                          onClick={() => handleUpdateJob(job._id)}
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          onClick={handleDisableEdit}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="inline-flex items-center gap-2"
+                        onClick={() => handleEnableEdit(job._id)}
+                      >
+                        <PenSquare className="h-4 w-4" />
+                        Edit
+                      </Button>
+                    )}
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      onClick={() => handleDeleteJob(job._id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Category
+                    </p>
+                    <select
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                      value={job.category}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "category", e.target.value)
+                      }
+                    >
+                      {categoryOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Status
+                    </p>
+                    <select
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                      value={String(job.expired)}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(
+                          job._id,
+                          "expired",
+                          e.target.value === "true"
+                        )
+                      }
+                    >
+                      <option value="false">Active</option>
+                      <option value="true">Closed</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Country
+                    </p>
+                    <Input
+                      type="text"
+                      value={job.country}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "country", e.target.value)
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      City
+                    </p>
+                    <Input
+                      type="text"
+                      value={job.city}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "city", e.target.value)
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Salary
+                    </p>
+                    <div className="mt-1">{renderSalaryFields(job)}</div>
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Description
+                    </p>
+                    <textarea
+                      rows="4"
+                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                      value={job.description}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "description", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest text-slate-500">
+                      Work address
+                    </p>
+                    <textarea
+                      rows="4"
+                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500"
+                      value={job.location}
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        handleInputChange(job._id, "location", e.target.value)
+                      }
+                    />
+                    <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                      <MapPin className="h-4 w-4" />
+                      Give context like onsite days, remote policy, or office
+                      perks.
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 };
 
 export default MyJobs;
+

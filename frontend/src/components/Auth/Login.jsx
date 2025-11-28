@@ -1,11 +1,14 @@
 import React, { useContext, useState } from "react";
 import { MdOutlineMailOutline } from "react-icons/md";
 import { RiLock2Fill } from "react-icons/ri";
-import { Link, Navigate } from "react-router-dom";
 import { FaRegUser } from "react-icons/fa";
+import { Link, Navigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
+
 import { Context } from "../../main";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -33,70 +36,114 @@ const Login = () => {
       setRole("");
       setIsAuthorized(true);
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Unable to login");
     }
   };
 
-  if(isAuthorized){
-    return <Navigate to={'/'}/>
+  if (isAuthorized) {
+    return <Navigate to={"/"} />;
   }
 
   return (
-    <>
-      <section className="authPage">
-        <div className="container">
-          <div className="header">
-            <img src="/careerconnect-black.png" alt="logo" />
-            <h3>Login to your account</h3>
+    <section className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <div className="glass-panel rounded-3xl p-8 shadow-xl">
+        <div className="mb-8 space-y-3 text-center">
+          <div className="flex items-center justify-center">
+            <img
+              src="/careerconnect-black.png"
+              alt="logo"
+              className="mx-auto h-12 w-auto dark:hidden"
+            />
+            <img
+              src="/careerconnect-white.png"
+              alt="logo"
+              className="hidden h-12 w-auto dark:block"
+            />
           </div>
-          <form>
-            <div className="inputTag">
-              <label>Login As</label>
-              <div>
-                <select value={role} onChange={(e) => setRole(e.target.value)}>
-                  <option value="">Select Role</option>
-                  
-                  <option value="Job Seeker">Job Seeker</option>
-                  <option value="Employer">Employer</option>
-                </select>
-                <FaRegUser />
-              </div>
-            </div>
-            <div className="inputTag">
-              <label>Email Address</label>
-              <div>
-                <input
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <MdOutlineMailOutline />
-              </div>
-            </div>
-            <div className="inputTag">
-              <label>Password</label>
-              <div>
-                <input
-                  type="password"
-                  placeholder="Enter your Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <RiLock2Fill />
-              </div>
-            </div>
-            <button type="submit" onClick={handleLogin}>
-              Login
-            </button>
-            <Link to={"/register"}>Register Now</Link>
-          </form>
+          <h2 className="text-3xl font-semibold text-slate-900 dark:text-white">
+            Welcome back
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Sign in to manage applications, track jobs, and connect with teams.
+          </p>
         </div>
-        <div className="banner">
-          <img src="/login.png" alt="login" />
+        <form className="space-y-5" onSubmit={handleLogin}>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              Login as
+            </label>
+            <div className="relative">
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:ring-blue-400"
+              >
+                <option value="">Select Role</option>
+                <option value="Job Seeker">Job Seeker</option>
+                <option value="Employer">Employer</option>
+              </select>
+              <FaRegUser className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">
+              Email address
+            </label>
+            <div className="relative">
+              <Input
+                type="email"
+                placeholder="you@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="pl-11"
+              />
+              <MdOutlineMailOutline className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">
+              Password
+            </label>
+            <div className="relative">
+              <Input
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pl-11"
+              />
+              <RiLock2Fill className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+          <Button type="submit" size="lg" className="w-full">
+            Login
+          </Button>
+          <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+            New to CareerConnect?{" "}
+            <Link to={"/register"} className="font-semibold text-blue-600 dark:text-blue-300">
+              Register now
+            </Link>
+          </p>
+        </form>
+      </div>
+      <div className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-600 lg:block">
+        <img
+          src="/login.png"
+          alt="login"
+          className="h-full w-full object-cover opacity-80 mix-blend-luminosity"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/30 to-transparent" />
+        <div className="absolute bottom-6 left-6 right-6 text-white">
+          <p className="text-sm uppercase tracking-[0.3em] text-white/70">
+            Secure hiring
+          </p>
+          <p className="text-2xl font-semibold">
+            “Two-factor auth and audit logs keep our org compliant.”
+          </p>
+          <p className="text-sm text-white/60">— Ava, Talent Ops @ Layer</p>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 };
 
